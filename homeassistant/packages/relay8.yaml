@@ -1,0 +1,148 @@
+# =============================================================================
+#  8-Relay board  ->  Home Assistant package
+#
+#  Put this file in /config/packages/relay8.yaml and make sure packages are
+#  enabled in configuration.yaml:
+#
+#      homeassistant:
+#        packages: !include_dir_named packages
+#
+#  Check the IP below, then reload: Developer Tools -> YAML -> Reload all.
+#  The board must be flashed with arduino/relay8/relay8.ino
+#  (it only accepts the token inside a POST body - no ?k= links).
+# =============================================================================
+
+rest_command:
+  relay8_set:
+    url: "http://relay8.local/set"
+    method: POST
+    payload: "ch={{ ch }}&v={{ v }}&k={{ token }}"
+    content_type: "application/x-www-form-urlencoded"
+
+  relay8_all:
+    url: "http://relay8.local/setall"
+    method: POST
+    payload: "v={{ v }}&k={{ token }}"
+    content_type: "application/x-www-form-urlencoded"
+
+# One poller for all eight channels. The board answers with [0,1,0,0,1,1,0,0]
+sensor:
+  - platform: rest
+    name: Relay8 State
+    unique_id: relay8_state
+    resource: "http://relay8.local/state"
+    method: POST
+    payload: !secret relay8_state_payload
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    value_template: "{{ value | trim }}"
+    scan_interval: 3
+    timeout: 5
+
+switch:
+  - platform: template
+    switches:
+      relay1:
+        friendly_name: "رله 1"
+        value_template: "{{ states('sensor.relay8_state')[1] == '1' }}"
+        turn_on:
+          - action: rest_command.relay8_set
+            data:
+              ch: 1
+              v: 1
+              token: !secret relay8_token
+        turn_off:
+          - action: rest_command.relay8_set
+            data:
+              ch: 1
+              v: 0
+              token: !secret relay8_token
+
+      relay2:
+        friendly_name: "رله 2"
+        value_template: "{{ states('sensor.relay8_state')[3] == '1' }}"
+        turn_on:
+          - action: rest_command.relay8_set
+            data: { ch: 2, v: 1, token: !secret relay8_token }
+        turn_off:
+          - action: rest_command.relay8_set
+            data: { ch: 2, v: 0, token: !secret relay8_token }
+
+      relay3:
+        friendly_name: "رله 3"
+        value_template: "{{ states('sensor.relay8_state')[5] == '1' }}"
+        turn_on:
+          - action: rest_command.relay8_set
+            data: { ch: 3, v: 1, token: !secret relay8_token }
+        turn_off:
+          - action: rest_command.relay8_set
+            data: { ch: 3, v: 0, token: !secret relay8_token }
+
+      relay4:
+        friendly_name: "رله 4"
+        value_template: "{{ states('sensor.relay8_state')[7] == '1' }}"
+        turn_on:
+          - action: rest_command.relay8_set
+            data: { ch: 4, v: 1, token: !secret relay8_token }
+        turn_off:
+          - action: rest_command.relay8_set
+            data: { ch: 4, v: 0, token: !secret relay8_token }
+
+      relay5:
+        friendly_name: "رله 5"
+        value_template: "{{ states('sensor.relay8_state')[9] == '1' }}"
+        turn_on:
+          - action: rest_command.relay8_set
+            data: { ch: 5, v: 1, token: !secret relay8_token }
+        turn_off:
+          - action: rest_command.relay8_set
+            data: { ch: 5, v: 0, token: !secret relay8_token }
+
+      relay6:
+        friendly_name: "رله 6"
+        value_template: "{{ states('sensor.relay8_state')[11] == '1' }}"
+        turn_on:
+          - action: rest_command.relay8_set
+            data: { ch: 6, v: 1, token: !secret relay8_token }
+        turn_off:
+          - action: rest_command.relay8_set
+            data: { ch: 6, v: 0, token: !secret relay8_token }
+
+      relay7:
+        friendly_name: "رله 7"
+        value_template: "{{ states('sensor.relay8_state')[13] == '1' }}"
+        turn_on:
+          - action: rest_command.relay8_set
+            data: { ch: 7, v: 1, token: !secret relay8_token }
+        turn_off:
+          - action: rest_command.relay8_set
+            data: { ch: 7, v: 0, token: !secret relay8_token }
+
+      relay8:
+        friendly_name: "رله 8"
+        value_template: "{{ states('sensor.relay8_state')[15] == '1' }}"
+        turn_on:
+          - action: rest_command.relay8_set
+            data: { ch: 8, v: 1, token: !secret relay8_token }
+        turn_off:
+          - action: rest_command.relay8_set
+            data: { ch: 8, v: 0, token: !secret relay8_token }
+
+script:
+  relay8_all_on:
+    alias: "روشن کردن همه رله ها"
+    sequence:
+      - action: rest_command.relay8_all
+        data: { v: 1, token: !secret relay8_token }
+
+  relay8_all_off:
+    alias: "خاموش کردن همه رله ها"
+    sequence:
+      - action: rest_command.relay8_all
+        data: { v: 0, token: !secret relay8_token }
+
+# Optional: one card with 8 buttons
+# type: grid
+# cards:
+#   - type: button
+#     entity: switch.relay1

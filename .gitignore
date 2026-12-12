@@ -1,0 +1,6 @@
+# ESPHome secrets
+secrets.yaml
+
+# ESPHome build artefacts
+.esphome/
+*.bin
